@@ -1,0 +1,53 @@
+lname: Buat File APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil Kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Siapkan Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Buat Proyek React & Konversi ke Android
+        run: |
+          npm init -y
+          npm install react react-dom @vitejs/plugin-react vite
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          
+          # Buat file HTML dasar jika belum ada
+          mkdir -p src
+          echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>App</title></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>' > index.html
+          echo 'import React from "react"; import ReactDOM from "react-dom/client"; ReactDOM.createRoot(document.getElementById("root")).render(<h1>Aplikasi Saya Berhasil Dibuat!</h1>);' > src/main.jsx
+          
+          # Build proyek
+          npx vite build --base="./"
+          npx cap init "Aplikasi Saya" "com.pribadi.app" --web-dir dist
+          npx cap add android
+          npx cap sync android
+
+      - name: Kompilasi APK Native
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Simpan APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aplikasi-Saya-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
